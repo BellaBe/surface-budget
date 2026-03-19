@@ -746,13 +746,14 @@ export default function SurfaceBudget() {
             );
           })}
 
-          {/* Summary */}
+          {/* Summary + Breakdown */}
           <div style={{ padding: "8px 12px", background: C.s1, border: `1px solid ${C.border}`, borderRadius: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
               <Badge color={allFit ? C.success : C.error}>{allFit ? "ALL FIT" : "OVERFLOW"}</Badge>
               <Badge color={uI.c}>{uI.l}</Badge>
               <span style={{ fontSize: 8, fontFamily: C.mono, color: C.muted }}>{comp.innerW.toFixed(0)}×{comp.innerH.toFixed(0)} · {(comp.utilization * 100).toFixed(0)}%</span>
             </div>
+            {/* Utilization bar */}
             <div style={{ position: "relative", height: 6, background: C.s3, borderRadius: 3, overflow: "hidden" }}>
               <div style={{ position: "absolute", height: "100%", borderRadius: 3, width: `${comp.utilization * 100}%`, background: uI.c, transition: "width 0.2s" }} />
               {(() => { const i = IDEAL_UTIL[sk] || { min: 0.6, max: 1 }; return <>
@@ -760,6 +761,107 @@ export default function SurfaceBudget() {
                 <div style={{ position: "absolute", left: `${i.max * 100}%`, top: 0, bottom: 0, width: 1, background: C.muted + "40" }} />
               </>; })()}
             </div>
+
+            {/* Per-element height breakdown */}
+            {(() => {
+              const innerH = comp.innerH;
+              if (innerH <= 0) return null;
+              const gapCount = Math.max(0, preset.children.length - 1);
+              const totalGap = gapCount * dims.gap;
+
+              // Build breakdown items
+              const items = [];
+              const SLOT_COLORS = [C.accent, C.accent2, "#34d399", "#f59e0b", "#f87171", "#ec4899", "#06b6d4"];
+              const RES_COLOR = C.warning + "90";
+              const GAP_COLOR = C.muted + "30";
+
+              let slotIdx = 0;
+              preset.children.forEach(child => {
+                if (child.type === "reservation" || child.type === "image") {
+                  const o = gr(child);
+                  const h = o.h || o.size || 0;
+                  items.push({ name: child.name, type: "res", h, color: RES_COLOR });
+                } else if (child.type === "slot") {
+                  const b = comp.budgets[child.name];
+                  const h = b ? b.heightPx : 0;
+                  items.push({ name: child.name, type: "slot", h, color: SLOT_COLORS[slotIdx % SLOT_COLORS.length] });
+                  slotIdx++;
+                }
+              });
+
+              if (totalGap > 0) {
+                items.push({ name: "gaps", type: "gap", h: totalGap, color: GAP_COLOR });
+              }
+
+              const totalConsumed = items.reduce((a, it) => a + it.h, 0);
+              const whitespace = Math.max(0, innerH - totalConsumed);
+
+              // Find biggest slot for "fix this" hint
+              const biggest = items.filter(it => it.type === "slot").sort((a, b) => b.h - a.h)[0];
+              const isOverpacked = uI.s === "cramped";
+
+              return (
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ fontSize: 8, fontWeight: 700, color: C.muted, fontFamily: C.mono, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4 }}>Height Breakdown</div>
+
+                  {/* Stacked bar */}
+                  <div style={{ display: "flex", height: 10, borderRadius: 3, overflow: "hidden", background: C.s3, marginBottom: 6 }}>
+                    {items.map((it, i) => {
+                      const pct = (it.h / innerH) * 100;
+                      if (pct < 0.5) return null;
+                      return (
+                        <div key={i} title={`${it.name}: ${Math.round(it.h)}px (${pct.toFixed(0)}%)`}
+                          style={{
+                            width: `${pct}%`, height: "100%", background: it.color,
+                            borderRight: i < items.length - 1 ? `1px solid ${C.bg}` : "none",
+                            transition: "width 0.2s",
+                          }} />
+                      );
+                    })}
+                    {whitespace > 0 && (
+                      <div title={`whitespace: ${Math.round(whitespace)}px (${((whitespace / innerH) * 100).toFixed(0)}%)`}
+                        style={{ width: `${(whitespace / innerH) * 100}%`, height: "100%", background: "transparent" }} />
+                    )}
+                  </div>
+
+                  {/* Per-item list */}
+                  {items.map((it, i) => {
+                    const pct = (it.h / innerH) * 100;
+                    const isBiggest = isOverpacked && biggest && it.name === biggest.name;
+                    return (
+                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, padding: "1px 0" }}>
+                        <div style={{ width: 6, height: 6, borderRadius: 1, background: it.color, flexShrink: 0 }} />
+                        <span style={{ fontSize: 9, fontFamily: C.mono, color: isBiggest ? C.warning : C.muted, flex: 1 }}>
+                          {it.name}
+                        </span>
+                        <span style={{ fontSize: 9, fontFamily: C.mono, color: isBiggest ? C.warning : C.muted }}>
+                          {Math.round(it.h)}px
+                        </span>
+                        <span style={{ fontSize: 9, fontFamily: C.mono, color: isBiggest ? C.warning : C.muted, width: 32, textAlign: "right" }}>
+                          {pct.toFixed(0)}%
+                        </span>
+                        {isBiggest && <span style={{ fontSize: 8, color: C.warning, fontFamily: C.mono }}>←fix</span>}
+                      </div>
+                    );
+                  })}
+                  {whitespace > 0 && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "1px 0" }}>
+                      <div style={{ width: 6, height: 6, borderRadius: 1, background: C.s3, flexShrink: 0, border: `1px dashed ${C.muted}40` }} />
+                      <span style={{ fontSize: 9, fontFamily: C.mono, color: C.muted, flex: 1 }}>whitespace</span>
+                      <span style={{ fontSize: 9, fontFamily: C.mono, color: C.muted }}>{Math.round(whitespace)}px</span>
+                      <span style={{ fontSize: 9, fontFamily: C.mono, color: C.muted, width: 32, textAlign: "right" }}>{((whitespace / innerH) * 100).toFixed(0)}%</span>
+                    </div>
+                  )}
+
+                  {/* Actionable hint */}
+                  {isOverpacked && biggest && (
+                    <div style={{ marginTop: 4, padding: "3px 6px", background: C.warning + "10", borderRadius: 3, fontSize: 9, fontFamily: C.mono, color: C.warning, lineHeight: 1.5 }}>
+                      "{biggest.name}" uses {((biggest.h / innerH) * 100).toFixed(0)}% of height — reduce its font size, line count, or increase container height
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
 
@@ -854,7 +956,7 @@ export default function SurfaceBudget() {
 
           {tab === "prompt" && (
             <div style={{ background: C.s1, border: `1px solid ${C.border}`, borderRadius: 8, padding: 14 }}>
-              <pre style={{ fontSize: 10, fontFamily: C.mono, color: C.text, lineHeight: 1.6, whiteSpace: "pre-wrap", margin: 0 }}>
+              <pre style={{ fontSize: 13, fontFamily: C.mono, color: C.text, lineHeight: 1.6, whiteSpace: "pre-wrap", margin: 0 }}>
 {[
   `## Hard Constraints — ${preset.label} (${preset.desc})`,
   `Layout: ${preset.layout} | Align: ${preset.alignItems}/${preset.justifyContent} | Inner: ${comp.innerW.toFixed(0)}×${comp.innerH.toFixed(0)}px`,
@@ -898,21 +1000,21 @@ export default function SurfaceBudget() {
               )}
               {resp && (
                 <div>
-                  <div style={{ fontSize: 8, fontWeight: 700, color: C.accent, fontFamily: C.mono, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Budget per Breakpoint</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: C.accent, fontFamily: C.mono, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Budget per Breakpoint</div>
                   <div style={{ display: "grid", gridTemplateColumns: `repeat(${resp.bps.length}, 1fr)`, gap: 8 }}>
                     {resp.bps.map(bp => (
                       <div key={bp.bp} style={{ background: C.bg, borderRadius: 6, padding: 10, border: `1px solid ${C.border}` }}>
-                        <div style={{ fontSize: 10, fontFamily: C.mono, color: C.text, fontWeight: 700, marginBottom: 6 }}>
+                        <div style={{ fontSize: 13, fontFamily: C.mono, color: C.text, fontWeight: 700, marginBottom: 6 }}>
                           {bp.bp} <span style={{ fontWeight: 400, color: C.muted }}>{bp.vpW}px</span>
                         </div>
-                        <div style={{ fontSize: 8, fontFamily: C.mono, color: C.muted, marginBottom: 6 }}>
+                        <div style={{ fontSize: 11, fontFamily: C.mono, color: C.muted, marginBottom: 6 }}>
                           surface: {bp.sW}px · inner: {bp.innerW.toFixed(0)}×{bp.innerH.toFixed(0)}
                         </div>
                         {Object.entries(bp.budgets).map(([name, b]) => {
                           const tight = resp.tightest[name];
                           const isTightest = tight && b.maxChars === tight.maxChars;
                           return (
-                            <div key={name} style={{ fontSize: 9, fontFamily: C.mono, color: isTightest ? C.warning : C.muted, padding: "2px 0" }}>
+                            <div key={name} style={{ fontSize: 12, fontFamily: C.mono, color: isTightest ? C.warning : C.muted, padding: "2px 0" }}>
                               <span style={{ fontWeight: 600 }}>{name}</span>: {b.maxChars}ch · {b.maxLines}ln · {b.cpl}cpl
                               {isTightest && <span style={{ color: C.warning }}> ← tightest</span>}
                             </div>
@@ -922,15 +1024,15 @@ export default function SurfaceBudget() {
                     ))}
                   </div>
                   <div style={{ marginTop: 10, padding: 8, background: C.warning + "10", border: `1px solid ${C.warning}30`, borderRadius: 6 }}>
-                    <div style={{ fontSize: 9, fontFamily: C.mono, color: C.warning, fontWeight: 700, marginBottom: 4 }}>WRITE TO TIGHTEST</div>
-                    <div style={{ fontSize: 9, fontFamily: C.mono, color: C.muted, marginBottom: 4 }}>
+                    <div style={{ fontSize: 11, fontFamily: C.mono, color: C.warning, fontWeight: 700, marginBottom: 4 }}>WRITE TO TIGHTEST</div>
+                    <div style={{ fontSize: 12, fontFamily: C.mono, color: C.muted, marginBottom: 4 }}>
                       If it fits the tightest breakpoint, it fits everywhere.
                     </div>
                     {Object.entries(resp.tightest).map(([name, t]) => {
                       const desktop = resp.bps.find(b => b.bp === "desktop")?.budgets[name];
                       const delta = desktop ? desktop.maxChars - t.maxChars : 0;
                       return (
-                        <div key={name} style={{ fontSize: 9, fontFamily: C.mono, color: C.text, padding: "2px 0" }}>
+                        <div key={name} style={{ fontSize: 12, fontFamily: C.mono, color: C.text, padding: "2px 0" }}>
                           {name}: <span style={{ color: C.warning }}>{t.maxChars}ch · {t.maxLines}ln</span>
                           {delta > 0 && <span style={{ color: C.muted }}> ({delta} fewer than desktop)</span>}
                         </div>
@@ -944,7 +1046,7 @@ export default function SurfaceBudget() {
 
           {tab === "json" && (
             <div style={{ background: C.s1, border: `1px solid ${C.border}`, borderRadius: 8, padding: 14 }}>
-              <pre style={{ fontSize: 10, fontFamily: C.mono, color: C.text, lineHeight: 1.5, whiteSpace: "pre-wrap", margin: 0 }}>
+              <pre style={{ fontSize: 13, fontFamily: C.mono, color: C.text, lineHeight: 1.5, whiteSpace: "pre-wrap", margin: 0 }}>
 {JSON.stringify({
   surface: sk, version: 3, layout: preset.layout, count: cnt,
   surface_alignment: { alignItems: preset.alignItems, justifyContent: preset.justifyContent },
