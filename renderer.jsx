@@ -577,7 +577,7 @@ export default function App() {
   return (
     <div style={{ background: C.bg, color: C.text, fontFamily: C.sans, minHeight: "100vh", padding: 14 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
-        <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, fontFamily: C.mono }}>surface-budget</h1>
+        <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, fontFamily: C.mono }}>Surface Budget</h1>
         <Badge color={C.accent2}>v3</Badge>
         <span style={{ fontSize: 9, color: C.muted, fontFamily: C.mono }}>icons · images · variants · alignment · responsive</span>
       </div>

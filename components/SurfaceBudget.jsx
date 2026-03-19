@@ -389,9 +389,9 @@ const JUSTIFY_MAP = { start: "flex-start", center: "center", end: "flex-end", be
 
 const Pill = ({ children, active, onClick }) => (
   <button onClick={onClick} style={{
-    padding: "3px 8px", borderRadius: 5, border: `1px solid ${active ? C.accent : C.border}`,
+    padding: "4px 10px", borderRadius: 5, border: `1px solid ${active ? C.accent : C.border}`,
     background: active ? C.accent + "1a" : "transparent", color: active ? C.accent : C.muted,
-    fontSize: 9.5, fontFamily: C.mono, cursor: "pointer", whiteSpace: "nowrap", transition: "all 0.12s",
+    fontSize: 11, fontFamily: C.mono, cursor: "pointer", whiteSpace: "nowrap", transition: "all 0.12s",
   }}>{children}</button>
 );
 const Badge = ({ children, color = C.accent }) => (
@@ -509,10 +509,9 @@ function SlotRenderer({ text, slot, over }) {
 
 // ─── Reservation Renderer ───
 function ReservationRenderer({ child, layout }) {
-  const isVert = layout === "vertical";
-  const sz = isVert ? (child.h || child.size || 40) : (child.w || child.size || 40);
+  const sz = child.size || child.w || child.h || 40;
   const shape = child.shape || "rounded";
-  const radius = shape === "circle" ? "50%" : shape === "rounded" ? 8 : shape === "square" ? 0 : 0;
+  const radius = shape === "circle" ? "50%" : shape === "rounded" ? 8 : 0;
 
   if (child.type === "image") {
     return <ImagePlaceholder width={child.w || "100%"} height={child.h || 80} radius={child.radius || 8} label={child.label || ""} />;
@@ -520,12 +519,12 @@ function ReservationRenderer({ child, layout }) {
 
   return (
     <div style={{
-      ...(isVert ? { width: child.w || sz, height: sz } : { width: sz, height: child.h || "100%" }),
+      width: sz, height: sz,
       borderRadius: radius, flexShrink: 0,
       background: child.icon ? (child.color || C.accent) + "15" : C.accent + "08",
       display: "flex", alignItems: "center", justifyContent: "center",
     }}>
-      {child.icon && <LucideIcon name={child.icon} size={Math.min(sz * 0.5, 20)} color={child.color || C.accent} strokeWidth={1.8} />}
+      {child.icon && <LucideIcon name={child.icon} size={sz * 0.5} color={child.color || C.accent} strokeWidth={1.8} />}
       {!child.icon && <span style={{ fontSize: 8, color: C.muted + "60", fontFamily: C.mono }}>{child.name}</span>}
     </div>
   );
@@ -577,13 +576,13 @@ export default function SurfaceBudget() {
   const hasMulti = ["card", "pricing_card", "testimonial", "stat_card", "table_cell"].includes(sk);
 
   return (
-    <div style={{ background: C.bg, color: C.text, fontFamily: C.sans, minHeight: "100vh", padding: 14 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
-        <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, fontFamily: C.mono }}>surface-budget</h1>
+    <div style={{ background: C.bg, color: C.text, fontFamily: C.sans, minHeight: "100vh", padding: 24 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
+        <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0, fontFamily: C.mono }}>Surface Budget</h1>
         <Badge color={C.accent2}>v3</Badge>
-        <span style={{ fontSize: 9, color: C.muted, fontFamily: C.mono }}>icons · images · variants · alignment · responsive</span>
+        <span style={{ fontSize: 11, color: C.muted, fontFamily: C.mono }}>icons · images · variants · alignment · responsive</span>
       </div>
-      <div style={{ display: "flex", gap: 6, marginBottom: 10, fontSize: 9, fontFamily: C.mono, flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 8, marginBottom: 14, fontSize: 11, fontFamily: C.mono, flexWrap: "wrap", alignItems: "center" }}>
         {["measureText", "word-wrap", "min/max flex", "icons", "images", "variants", "align x/y"].map(f => (
           <span key={f}><span style={{ color: C.success }}>■</span> <span style={{ color: C.muted }}>{f}</span></span>
         ))}
@@ -593,7 +592,7 @@ export default function SurfaceBudget() {
         </span>
       </div>
 
-      <div style={{ display: "flex", gap: 3, flexWrap: "wrap", marginBottom: 10 }}>
+      <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 16 }}>
         {Object.entries(PRESETS).map(([k, p]) => (
           <Pill key={k} active={sk === k} onClick={() => switchP(k)}><span style={{ marginRight: 3 }}>{p.icon}</span>{p.label}</Pill>
         ))}
@@ -640,7 +639,11 @@ export default function SurfaceBudget() {
                   <span style={{ fontSize: 10, fontWeight: 700, color: C.accent, fontFamily: C.mono, flex: 1 }}>{s.name}</span>
                   <Badge color={o.variant === "button" ? "#818cf8" : o.variant === "badge" ? C.warning : o.variant === "link" ? C.success : C.muted}>{o.variant || "text"}</Badge>
                   <Badge color={o.sizing === "flex" ? C.accent : C.muted}>{o.sizing}</Badge>
-                  {b && <span style={{ fontSize: 8, fontFamily: C.mono, color: st.fits ? C.muted : C.error }}>{st.chars}/{b.maxChars}</span>}
+                  {b && <span style={{ fontSize: 11, fontWeight: 600, fontFamily: C.mono }}>
+                    <span style={{ color: st.fits ? C.accent : C.error }}>{st.chars}</span>
+                    <span style={{ color: C.muted }}>/</span>
+                    <span style={{ color: C.muted }}>{b.maxChars}</span>
+                  </span>}
                   <span style={{ fontSize: 9, color: C.muted, transform: isO ? "rotate(180deg)" : "none", transition: "transform 0.12s" }}>▾</span>
                 </div>
 
@@ -672,9 +675,9 @@ export default function SurfaceBudget() {
                     {preset.layout === "horizontal" && <Mini label="w-frac" value={o.wFrac || 1} onChange={v => setSP(s.name, "wFrac", v)} min={0.25} max={6} step={0.25} unit="×" />}
 
                     {b && (
-                      <div style={{ marginTop: 6, padding: "4px 6px", background: C.bg, borderRadius: 4, fontSize: 9, fontFamily: C.mono, color: C.muted, lineHeight: 1.6 }}>
-                        <span style={{ color: st.chars > b.maxChars ? C.error : C.success }}>{st.chars}/{b.maxChars}ch</span>
-                        {" · "}<span style={{ color: (st.lines || 0) > b.maxLines ? C.error : C.success }}>{st.lines || 0}/{b.maxLines}ln</span>
+                      <div style={{ marginTop: 6, padding: "4px 6px", background: C.bg, borderRadius: 4, fontSize: 11, fontFamily: C.mono, color: C.muted, lineHeight: 1.6 }}>
+                        <span style={{ color: st.chars > b.maxChars ? C.error : C.success }}>{st.chars}</span><span style={{ color: C.muted }}>/{b.maxChars}ch</span>
+                        {" · "}<span style={{ color: (st.lines || 0) > b.maxLines ? C.error : C.success }}>{st.lines || 0}</span><span style={{ color: C.muted }}>/{b.maxLines}ln</span>
                         {" · "}{b.cpl}cpl
                       </div>
                     )}
@@ -717,7 +720,7 @@ export default function SurfaceBudget() {
                     )}
 
                     <div style={{ fontSize: 8, color: C.warning, fontFamily: C.mono, textTransform: "uppercase", letterSpacing: "0.06em", marginTop: 6, marginBottom: 2 }}>Size</div>
-                    <Mini label={sizeLabel} value={sizeVal} onChange={v => { setRP(r.name, sizeProp, v); setRP(r.name, "size", v); }} min={8} max={200} unit="px" />
+                    <Mini label="size" value={sizeVal} onChange={v => { setRP(r.name, "size", v); setRP(r.name, "w", v); setRP(r.name, "h", v); }} min={8} max={200} unit="px" />
                     {o.type === "image" && (
                       <>
                         <Mini label={isVert ? "width" : "height"} value={isVert ? (o.w || 140) : (o.h || 80)} onChange={v => setRP(r.name, isVert ? "w" : "h", v)} min={20} max={400} unit="px" />
@@ -824,7 +827,11 @@ export default function SurfaceBudget() {
                           <span style={{ fontSize: 9, fontWeight: 700, color: C.accent, fontFamily: C.mono }}>{s.name}</span>
                           <Badge color={o.variant === "button" ? "#818cf8" : o.variant === "badge" ? C.warning : C.muted}>{o.variant || "text"}</Badge>
                         </div>
-                        <span style={{ fontSize: 8, fontFamily: C.mono, color: isOver ? C.error : C.muted }}>{t.length}/{b.maxChars}</span>
+                        <span style={{ fontSize: 12, fontWeight: 600, fontFamily: C.mono }}>
+                          <span style={{ color: isOver ? C.error : C.accent }}>{t.length}</span>
+                          <span style={{ color: C.muted }}>/</span>
+                          <span style={{ color: C.muted }}>{b.maxChars}</span>
+                        </span>
                       </div>
                       {b.maxLines > 1 ? (
                         <textarea value={t} onChange={e => setT(s.name, e.target.value)}
